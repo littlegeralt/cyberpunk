@@ -17,6 +17,7 @@ import {
 
 type Props = {
   ehMestre: boolean;
+  implantesLiberadas: boolean;
   catalogo: Catalogo[];
   personagens: Personagem[];
   ofertas: Oferta[];
@@ -29,6 +30,7 @@ type Resultado = { error: { message: string } | null };
 
 export function ImplantesCliente({
   ehMestre,
+  implantesLiberadas,
   catalogo,
   personagens,
   ofertas,
@@ -71,6 +73,34 @@ export function ImplantesCliente({
     else router.refresh();
   }
 
+  async function alternarAcesso() {
+    setErro(null);
+    setOcupado("acesso");
+    const { error } = await supabase
+      .from("config_mesa")
+      .update({ implantes_liberadas: !implantesLiberadas })
+      .eq("id", 1);
+    setOcupado(null);
+    if (error) setErro(error.message);
+    else router.refresh();
+  }
+
+  async function apagarCatalogo(c: Catalogo) {
+    if (
+      !window.confirm(
+        `Apagar "${c.nome}" do catálogo? Ofertas ainda não compradas também serão removidas.`
+      )
+    ) {
+      return;
+    }
+    setErro(null);
+    setOcupado(`apagar:${c.id}`);
+    const { error } = await supabase.rpc("apagar_implante_catalogo", { p_catalogo_id: c.id });
+    setOcupado(null);
+    if (error) setErro(error.message);
+    else router.refresh();
+  }
+
   const comprar = (o: Oferta) =>
     executar(`comprar:${o.id}`, () => supabase.rpc("comprar_implante", { p_offer_id: o.id }));
 
@@ -82,6 +112,25 @@ export function ImplantesCliente({
   return (
     <>
       {erro && <div className="erro" role="alert">{erro}</div>}
+
+      {ehMestre && (
+        <section className="painel">
+          <h2>Acesso dos players</h2>
+          <p className="note">
+            {implantesLiberadas
+              ? "A aba Implantes está liberada: os players veem o catálogo e podem comprar."
+              : "A aba Implantes está bloqueada: os players não veem nem compram implantes."}
+          </p>
+          <button
+            className={implantesLiberadas ? "btn btn-perigo" : "btn"}
+            type="button"
+            disabled={ocupado !== null}
+            onClick={alternarAcesso}
+          >
+            {implantesLiberadas ? "Bloquear aba para os players" : "Liberar aba para os players"}
+          </button>
+        </section>
+      )}
 
       {!ehMestre &&
         (meu ? (
@@ -223,6 +272,14 @@ export function ImplantesCliente({
                     <div className="tag">
                       eb$ {c.custo_eb} · Humanidade {c.custo_humanidade}
                     </div>
+                    <button
+                      className="btn btn-perigo"
+                      type="button"
+                      disabled={ocupado !== null}
+                      onClick={() => apagarCatalogo(c)}
+                    >
+                      {ocupado === `apagar:${c.id}` ? "Apagando..." : "Apagar item"}
+                    </button>
                   </li>
                 ))}
               </ul>
