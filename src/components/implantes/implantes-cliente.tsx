@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Medidor } from "@/components/ui/medidor";
 import {
   CATEGORIAS_IMPLANTE,
   FORMATO_HUMANIDADE,
@@ -92,6 +93,7 @@ export function ImplantesCliente({
                 {meu.humanidade}/{meu.humanidade_max}
               </strong>
             </p>
+            <Medidor rotulo="Humanidade" atual={meu.humanidade} max={meu.humanidade_max} tom="auto" />
           </section>
         ) : (
           <section className="painel">
